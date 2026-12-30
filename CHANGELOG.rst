@@ -9,6 +9,7 @@ Release 1.7.1
 
 * Addressed a security vulnerability whereby a malicious actor could construct a malicious CIF file that could lead to remote-code execution. Thanks to Dilanka Kaushal Hewage for reporting this vulnerability.
 * Support for PyCIFRW 5
+* Fixed an issue where :meth:`Lattice.bounded_reflections` silently missed reflections for some lattices with non-orthogonal lattice vectors, e.g. primitive cells of cubic crystals and rhombohedral cells.
 
 Release 1.7.0
 -------------

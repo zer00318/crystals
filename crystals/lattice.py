@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 from enum import Enum, unique
 from functools import partial, wraps
-from itertools import count, product, repeat, takewhile
-from math import cos, isclose, radians, sin, sqrt
+from itertools import product, repeat
+from math import ceil, cos, isclose, radians, sin, sqrt
 from typing import Any, Generator, Iterable, Iterator, Tuple, Union
 
 import numpy as np
@@ -331,15 +331,13 @@ class Lattice:
         if bound < min_bound:
             raise ValueError(f"Bound {bound} is smaller than the minimum {min_bound}.")
 
-        # Determine the maximum index such that (i00) family is still within data limits
-        # This provides a (large) upper bound so that we are sure that the overall filtering will terminate
-        bounded = lambda i: any(
-            [np.linalg.norm(i * b) <= bound for b in self.reciprocal_vectors]
-        )
-
-        max_index = max(takewhile(bounded, count(0)))
-        extent = range(-max_index, max_index + 1)
-        refls = product(extent, repeat=3)
+        # The Miller indices of a scattering vector G are h_i = (G . a_i) / 2 pi, and so
+        # |h_i| <= |G| |a_i| / 2 pi. This is true even if lattice vectors aren't orthogonal.
+        # Rounding up ensures that reflections exactly at the bound are considered.
+        max_indices = [
+            ceil(bound * norm(a) / (2 * np.pi)) for a in self.lattice_vectors
+        ]
+        refls = product(*(range(-i, i + 1) for i in max_indices))
 
         yield  # Priming the generator ends here
 

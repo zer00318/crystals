@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from copy import deepcopy
 from math import degrees, radians
-from itertools import islice
+from itertools import islice, product
 
 import numpy as np
 from numpy.linalg import norm
@@ -293,3 +293,28 @@ def test_bounded_reflections_all_within_bounds(crystal):
     )
     for vector in vectors:
         assert np.linalg.norm(vector) <= bound
+
+
+@pytest.mark.parametrize(
+    "lattice",
+    [
+        Lattice(3.61 * np.eye(3)),
+        # Primitive cell of FCC copper
+        Lattice(3.61 / 2 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]])),
+        # Rhombohedral
+        Lattice.from_parameters(5.13, 5.13, 5.13, 55.3, 55.3, 55.3),
+        # Hexagonal, with c much shorter than a
+        Lattice.from_parameters(7.6, 7.6, 2.91, 90, 90, 120),
+    ],
+    ids=["cubic", "fcc-primitive", "rhombohedral", "hexagonal"],
+)
+def test_bounded_reflections_complete(lattice):
+    """Check that no reflection within the bound is missing, including for
+    lattices with non-orthogonal lattice vectors"""
+    bound = 6
+    # Much larger range of Miller indices than required
+    candidates = np.array(list(product(range(-15, 16), repeat=3)))
+    norms = norm(lattice.scattering_vector(candidates), axis=1)
+    expected = set(map(tuple, candidates[norms <= bound]))
+
+    assert set(lattice.bounded_reflections(bound)) == expected
